@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard de Inducciones · Onboarding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<style>
+  :root {
+    --bg: #0B1E2D;
+    --card: #112233;
+    --teal: #2A9D8F;
+    --gold: #F4A826;
+    --red: #E84040;
+    --green: #4CAF50;
+    --blue: #5B9BD5;
+    --purple: #7B61FF;
+    --text: #E8F0F7;
+    --text-dim: #8FA3B8;
+    --border: rgba(232, 240, 247, 0.06);
+    --border-teal: rgba(42, 157, 143, 0.18);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: rgba(42,157,143,0.35); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--teal); }
+  input::placeholder { color: var(--text-dim); }
+  select { appearance: none; -webkit-appearance: none; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+    overflow: hidden;
+  }
+  .badge {
+    background: rgba(42,157,143,0.10);
+    color: var(--teal);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+  }
+  .pulse-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 0 rgba(76,175,80,0.5);
+    animation: pulse 2s infinite;
+    display: inline-block;
+  }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(76,175,80,0.55); }
+    70%  { box-shadow: 0 0 0 10px rgba(76,175,80,0); }
+    100% { box-shadow: 0 0 0 0 rgba(76,175,80,0); }
+  }
+  .input, .select {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+    font-family: inherit;
+    transition: border-color .2s;
+  }
+  .input:focus, .select:focus { border-color: var(--teal); }
+  .input { padding-left: 34px; min-width: 240px; }
+  .select { padding-left: 34px; padding-right: 32px; cursor: pointer; }
+  .select option { background: var(--card); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th {
+    padding: 12px 14px;
+    text-align: left;
+    color: var(--teal);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background: var(--card);
+    position: sticky; top: 0; z-index: 1;
+    border-bottom: 2px solid var(--teal);
+  }
+  tbody td { padding: 10px 14px; font-size: 12px; border-bottom: 1px solid var(--border); }
+  tbody tr:hover { background: rgba(42,157,143,0.04); }
+
+  .progress-track {
+    background: var(--bg);
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width .8s ease;
+  }
+  .legend-dot { width:10px; height:10px; border-radius:3px; display:inline-block; }
+
+  .chip {
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+
+  .icon-bg {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .grid-main { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; }
+  .grid-half { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid-13 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; }
+  .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+
+  @media (max-width: 980px) {
+    .grid-main, .grid-half, .grid-13 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div style="padding: 28px 32px;">
+
+  <!-- HEADER -->
+  <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+    <div>
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+        <span class="pulse-dot"></span>
+        <span style="color: var(--green); font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase;">
+          Sistema de Apadrinamiento · Activo
+        </span>
+      </div>
+      <h1 style="font-size: 32px; font-weight: 600; margin: 0; letter-spacing: -0.5px;">
+        Dashboard de Inducciones <span style="color: var(--teal);">·</span> Onboarding
+      </h1>
+      <p id="subtitle" style="color: var(--text-dim); font-size: 13px; margin: 6px 0 0 0;"></p>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap: wrap;">
+      <div style="position: relative;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-dim);"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="search" type="text" placeholder="Buscar nombre o cédula..." class="input" />
+      </div>
+      <div style="position: relative;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-dim); pointer-events:none;"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        <select id="filtroCargo" class="select"></select>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); color:var(--text-dim); pointer-events:none;"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="grid-kpi" id="kpis" style="margin-bottom: 22px;"></div>
+
+  <!-- GRID PRINCIPAL -->
+  <div class="grid-main" style="margin-bottom: 18px;">
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+        <span class="badge">01</span>
+        <h3 style="font-size: 15px; font-weight: 600; margin: 0;">Distribución por Cargo</h3>
+      </div>
+      <p style="color: var(--text-dim); font-size: 12px; margin: 0 0 14px 0;">Ranking de cargos del personal en inducción</p>
+      <div style="position: relative; height: 380px;"><canvas id="chartCargo"></canvas></div>
+    </div>
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+        <span class="badge">02</span>
+        <h3 style="font-size: 15px; font-weight: 600; margin: 0;">Familias Operativas</h3>
+      </div>
+      <p style="color: var(--text-dim); font-size: 12px; margin: 0 0 14px 0;">Agrupación por área funcional</p>
+      <div style="position: relative; height: 240px;"><canvas id="chartFamilia"></canvas></div>
+      <div id="legendFamilia" style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px;"></div>
+    </div>
+  </div>
+
+  <!-- SEGUNDA FILA -->
+  <div class="grid-half" style="margin-bottom: 18px;">
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+        <span class="badge">03</span>
+        <h3 style="font-size: 15px; font-weight: 600; margin: 0;">Ingresos Mensuales · Tendencia Acumulada</h3>
+      </div>
+      <p style="color: var(--text-dim); font-size: 12px; margin: 0 0 14px 0;">Volumen mensual y crecimiento del programa</p>
+      <div style="position: relative; height: 280px;"><canvas id="chartMes"></canvas></div>
+    </div>
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+        <span class="badge">04</span>
+        <h3 style="font-size: 15px; font-weight: 600; margin: 0;">Distribución Semanal (ISO)</h3>
+      </div>
+      <p style="color: var(--text-dim); font-size: 12px; margin: 0 0 14px 0;">Cadencia de ingresos por semana del año</p>
+      <div style="position: relative; height: 280px;"><canvas id="chartSemana"></canvas></div>
+      <div style="display:flex; gap:12px; justify-content:center; margin-top:6px; font-size:10px; color:var(--text-dim);">
+        <span style="display:flex; align-items:center; gap:4px;"><i class="legend-dot" style="background:var(--blue)"></i>Bajo</span>
+        <span style="display:flex; align-items:center; gap:4px;"><i class="legend-dot" style="background:var(--teal)"></i>Medio</span>
+        <span style="display:flex; align-items:center; gap:4px;"><i class="legend-dot" style="background:var(--gold)"></i>Alto</span>
+        <span style="display:flex; align-items:center; gap:4px;"><i class="legend-dot" style="background:var(--red)"></i>Pico</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TERCERA FILA -->
+  <div class="grid-13" style="margin-bottom: 18px;">
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+        <span class="badge">05</span>
+        <h3 style="font-size: 15px; font-weight: 600; margin: 0;">Composición Mensual por Familia</h3>
+      </div>
+      <p style="color: var(--text-dim); font-size: 12px; margin: 0 0 14px 0;">Cómo se distribuyen los cargos cada mes</p>
+      <div style="position: relative; height: 280px;"><canvas id="chartStack"></canvas></div>
+      <div id="legendStack" style="display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:8px; font-size:11px;"></div>
+    </div>
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+        <span class="badge">06</span>
+        <h3 style="font-size: 15px; font-weight: 600; margin: 0;">Top 5 Cargos · Participación</h3>
+      </div>
+      <p style="color: var(--text-dim); font-size: 12px; margin: 0 0 14px 0;">Cargos con mayor presencia</p>
+      <div id="topCargos" style="display:flex; flex-direction:column; gap:14px; margin-top:8px;"></div>
+      <div id="topFooter" style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border); display:flex; justify-content:space-between; font-size:11px; color: var(--text-dim);"></div>
+    </div>
+  </div>
+
+  <!-- TABLA -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span class="badge">07</span>
+        <h3 style="font-size: 15px; font-weight: 600; margin: 0;">Listado Completo de Apadrinados</h3>
+      </div>
+      <span id="contador" style="color: var(--text-dim); font-size: 12px;"></span>
+    </div>
+    <div style="max-height: 420px; overflow-y: auto; border-radius: 8px;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Apadrinado</th>
+            <th>Cédula</th>
+            <th>Cargo</th>
+            <th>Familia</th>
+            <th style="text-align:right;">Fecha Ingreso</th>
+          </tr>
+        </thead>
+        <tbody id="tablaBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; font-size: 11px; color: var(--text-dim); flex-wrap: wrap; gap: 8px;">
+    <span id="footerLeft"></span>
+    <span style="display:flex; align-items:center; gap:6px;">
+      <span style="width:6px; height:6px; border-radius:50%; background: var(--teal);"></span>
+      Sistema de gestión de inducciones
+    </span>
+  </div>
+
+</div>
+
+<script>
+// === PALETA ===
+const C = {
+  bg: '#0B1E2D', card: '#112233', teal: '#2A9D8F', gold: '#F4A826',
+  red: '#E84040', green: '#4CAF50', blue: '#5B9BD5', purple: '#7B61FF',
+  text: '#E8F0F7', textDim: '#8FA3B8', border: 'rgba(232,240,247,0.06)'
+};
+
+const colorFamilia = {
+  'Conductores': C.teal,
+  'Auxiliares': C.gold,
+  'Responsables': C.blue,
+  'Operación Noche': C.purple,
+  'Otros': C.textDim,
+};
+
+const MESES = {'01':'Ene','02':'Feb','03':'Mar','04':'Abr','05':'May','06':'Jun','07':'Jul','08':'Ago','09':'Sep','10':'Oct','11':'Nov','12':'Dic'};
+
+// === DATA ===
+const RAW_DATA = [
+  {nombre:'JHON ESTEVAN MADERA VANEGAS',cedula:'1049562551',cargo:'RESPONSABLE DE REPARTO',fecha:'2026-01-15'},
+  {nombre:'JOHNATAN ENRIQUE ARREAZA BARRETO',cedula:'4753020',cargo:'RESPONSABLE DE REPARTO (BODEGA CARIBE)',fecha:'2026-01-16'},
+  {nombre:'CAMILO JOSE LOZANO HOYOS',cedula:'1133796629',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-01-23'},
+  {nombre:'DANIEL ALEXANDER JARAMILLO HIGUITA',cedula:'1039290928',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-01-23'},
+  {nombre:'JUAN FERNEY MONSALVE CANO',cedula:'8465627',cargo:'RESPONSABLE DE REPARTO (BODEGA CARIBE)',fecha:'2026-01-15'},
+  {nombre:'DANIEL FELIPE GALLEGO RAMIREZ',cedula:'1055478678',cargo:'AUXILIAR DE REPARTO',fecha:'2026-01-23'},
+  {nombre:'ANDRES FELIPE ARAGON RUEDA',cedula:'1003635264',cargo:'RESPONSABLE DE REPARTO',fecha:'2026-02-13'},
+  {nombre:'JUAN SEBASTIAN RIOS MADRID',cedula:'1002065978',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-02-19'},
+  {nombre:'JADINSON ESNEY SIMANCA PADRON',cedula:'1007347393',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-02-20'},
+  {nombre:'BRAYAN ALEXIS ESPINOSA LONDOÑO',cedula:'1036654890',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-02-20'},
+  {nombre:'MARLON ANTONIO SALAZAR FLOREZ',cedula:'1067928366',cargo:'AUXILIAR DE REPARTO',fecha:'2026-02-23'},
+  {nombre:'JUAN DAVID MANRIQUE AVILA',cedula:'1070588110',cargo:'RESPONSABLE DE REPARTO',fecha:'2026-03-04'},
+  {nombre:'ENOR DE JESUS CASTAÑEDA SALAZAR',cedula:'8071439',cargo:'AUXILIAR DE REPARTO',fecha:'2026-03-04'},
+  {nombre:'ANGEL MARIA AMADOR PEREZ',cedula:'1067721943',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-03-10'},
+  {nombre:'JHONI JAVIER SALAZAR MOSQUERA',cedula:'1006235311',cargo:'AUXILIAR DE REPARTO',fecha:'2026-03-21'},
+  {nombre:'DALAN RODRIGUEZ QUINTERO',cedula:'1000089850',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-03-26'},
+  {nombre:'JOSE DAVID BARBOSA CORONEL',cedula:'7634961',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-03-26'},
+  {nombre:'JORGE ALIRIO PINEDA RIOS',cedula:'3587403',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-01'},
+  {nombre:'JUAN FELIPE CASTAÑEDA VASQUEZ',cedula:'1036615326',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-04-07'},
+  {nombre:'JHON EDIER RAMIREZ RENTERIA',cedula:'1077443105',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-04-07'},
+  {nombre:'DIEGO LEON RUIZ RENDON',cedula:'98636968',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-04-08'},
+  {nombre:'DIEGO ANDRE ANGULO MEJIA',cedula:'1042252078',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-09'},
+  {nombre:'WILLMAR GARCIA RIOS',cedula:'98498466',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-04-09'},
+  {nombre:'LUIS ESNEIDER ORTEGA CORDERO',cedula:'1045494437',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-11'},
+  {nombre:'JUAN SEBASTIAN MARQUEZ MARQUEZ',cedula:'1039687129',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-11'},
+  {nombre:'JUAN ESTEBAN VILLA ZULETA',cedula:'1001634194',cargo:'RESPONSABLE DE REPARTO',fecha:'2026-04-11'},
+  {nombre:'WALTER ARLEY ESCOLAR OSORIO',cedula:'71741771',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-04-11'},
+  {nombre:'CESAR ENRIQUE VERTEL LAMBERTINO',cedula:'1062428099',cargo:'RESPONSABLE DE REPARTO',fecha:'2026-04-11'},
+  {nombre:'ALBEIRO ELIAS RUIZ SOTO',cedula:'70540273',cargo:'RESPONSABLE DE REPARTO',fecha:'2026-04-14'},
+  {nombre:'JEISON JOSE SILGADO CANCIO',cedula:'1104873572',cargo:'AUXILIAR NOCHE',fecha:'2026-03-19'},
+  {nombre:'WALTER ALEX PEREZ MUNZON',cedula:'1104866485',cargo:'AUXILIAR NOCHE',fecha:'2026-03-19'},
+  {nombre:'CAMILO ANDRES ESTRADA ALARCON',cedula:'1017166451',cargo:'AUXILIAR NOCHE',fecha:'2026-03-20'},
+  {nombre:'KLEYDER EMIR VALENCIA CORDERO',cedula:'1077428727',cargo:'AUXILIAR NOCHE',fecha:'2026-03-21'},
+  {nombre:'MATEO RUIZ QUICENO',cedula:'1037612589',cargo:'CONDUCTOR NOCHE',fecha:'2026-03-25'},
+  {nombre:'JOHAN SEBASTIAN GIRALDO PIEDRAHITA',cedula:'1000537993',cargo:'AUXILIAR NOCHE',fecha:'2026-03-26'},
+  {nombre:'VICTOR ARMANDO BURITICA SUAZA',cedula:'71778034',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-04-14'},
+  {nombre:'MARVIN ENRIQUE TORRES ZUÑIGA',cedula:'73189147',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-04-14'},
+  {nombre:'EDINSON GUILLERMO MOLINA OSORIO',cedula:'98627865',cargo:'CONDUCTOR DE RELEVO',fecha:'2026-04-14'},
+  {nombre:'DANIEL ALBERTO BASSA HERAZO',cedula:'1104866052',cargo:'RESPONSABLE DE REPARTO',fecha:'2026-04-15'},
+  {nombre:'IVAN JOSE MONTERROSA PATERNINA',cedula:'1192791336',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-15'},
+  {nombre:'JOHN ALEJANDRO ZULETA CARMONA',cedula:'1027884994',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-04-15'},
+  {nombre:'STEVEN ANDRES VELA ZABALA',cedula:'1073699667',cargo:'RR CONDUCTOR',fecha:'2026-04-15'},
+  {nombre:'JOSE DANIEL HERNANDEZ ARIAS',cedula:'1028016894',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-17'},
+  {nombre:'DAVID SANTIAGO VELASQUEZ SANCHEZ',cedula:'1026130608',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-17'},
+  {nombre:'NILZON ANDRES NAVARRO SANDOVAL',cedula:'1064308302',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-17'},
+  {nombre:'JORGE ELIAS CASTRO JARAMILLO',cedula:'71623398',cargo:'CONDUCTOR DE MULA',fecha:'2026-04-17'},
+  {nombre:'JOAQUIN GROSS PEÑA',cedula:'1093912283',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-04-18'},
+  {nombre:'MAICOL ANDRES ARIAS RAMIREZ',cedula:'71369496',cargo:'RESPONSABLE DE REPARTO',fecha:'2026-04-18'},
+  {nombre:'DIEGO JAVID MENCO MIRANDA',cedula:'1101385080',cargo:'AUXILIAR NOCHE',fecha:'2026-04-20'},
+  {nombre:'CARLOS ALBERTO CASTAÑO GAVIRIA',cedula:'1046667357',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-04-20'},
+  {nombre:'ANCIZAR DE JESUS CALVO HERNANDEZ',cedula:'15919712',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-21'},
+  {nombre:'LEIDER DE JESUS ARGOTE MENDOZA',cedula:'1121041467',cargo:'RESPONSABLE DE REPARTO',fecha:'2026-04-21'},
+  {nombre:'DUBAN ALEXIS VASQUEZ LOPEZ',cedula:'71795490',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-04-21'},
+  {nombre:'SABIER ANTONIO DORIA CALLE',cedula:'7876600',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-21'},
+  {nombre:'JOHN EDILSON HINESTROZA RUIZ',cedula:'1026145235',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-22'},
+  {nombre:'CLEMENTE ASPRILLA CORDOBA',cedula:'1077474768',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-22'},
+  {nombre:'MANUEL AURELIO HENAO SERNA',cedula:'1027883287',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-22'},
+  {nombre:'MIGUEL ANGEL UAOI CORDOBA',cedula:'1053844305',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-21'},
+  {nombre:'JUAN CARLOS VANEGA RAMIREZ',cedula:'98703069',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-22'},
+  {nombre:'WANDERLEY MAZO VERA',cedula:'1015068633',cargo:'RESPONSABLE DE REPARTO',fecha:'2026-04-24'},
+  {nombre:'RICHARD JOSE MOSQUERA FERREIRA',cedula:'1085177084',cargo:'RESPONSABLE DE REPARTO',fecha:'2026-04-24'},
+  {nombre:'JUNIOR SMITH BASSA REVUELTA',cedula:'1104864299',cargo:'RESPONSABLE DE REPARTO',fecha:'2026-04-24'},
+  {nombre:'MATEO MEJIA GARCIA',cedula:'1037949358',cargo:'CONDUCTOR DE REPARTO',fecha:'2026-04-24'},
+  {nombre:'ERICK RAFAEL HERAZO ZUÑIGA',cedula:'1105392031',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-24'},
+  {nombre:'RONAL DAVID SAENZ BARBOZA',cedula:'1105391435',cargo:'AUXILIAR DE REPARTO',fecha:'2026-04-24'}
+];
+
+// === HELPERS ===
+function familiaCargo(cargo) {
+  if (cargo.includes('AUXILIAR NOCHE') || cargo.includes('CONDUCTOR NOCHE')) return 'Operación Noche';
+  if (cargo.includes('RESPONSABLE')) return 'Responsables';
+  if (cargo.includes('CONDUCTOR')) return 'Conductores';
+  if (cargo.includes('AUXILIAR')) return 'Auxiliares';
+  return 'Otros';
+}
+function getSemana(fecha) {
+  const d = new Date(fecha + 'T00:00:00');
+  d.setHours(0,0,0,0);
+  d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7);
+  const week1 = new Date(d.getFullYear(), 0, 4);
+  return 1 + Math.round(((d - week1) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
+}
+function svgIcon(name) {
+  const icons = {
+    users: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><circle cx="17" cy="7" r="3"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/>',
+    briefcase: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>',
+    trending: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    award: '<circle cx="12" cy="8" r="6"/><path d="M15.5 13.5 17 22l-5-3-5 3 1.5-8.5"/>'
+  };
+  return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
+}
+
+// === PROCESAR DATA ===
+const data = RAW_DATA.map(d => ({
+  ...d,
+  familia: familiaCargo(d.cargo),
+  mes: d.fecha.substring(0,7),
+  semana: getSemana(d.fecha)
+}));
+
+const total = data.length;
+const totalCargos = new Set(data.map(d => d.cargo)).size;
+const familias = ['Todos', ...new Set(data.map(d => d.familia))];
+
+// Última fecha + última semana
+const ultimaFecha = data.reduce((a,b) => a.fecha > b.fecha ? a : b).fecha;
+const ingresosUltSem = data.filter(d => {
+  const diff = (new Date(ultimaFecha) - new Date(d.fecha)) / (1000*60*60*24);
+  return diff <= 7;
+}).length;
+
+// Por mes
+const porMesMap = data.reduce((acc,d) => { acc[d.mes] = (acc[d.mes]||0)+1; return acc; }, {});
+const porMes = Object.entries(porMesMap).map(([mes,count]) => {
+  const [y,m] = mes.split('-');
+  return { mes: `${MESES[m]} ${y}`, mesKey: mes, count };
+}).sort((a,b) => a.mesKey.localeCompare(b.mesKey));
+
+let acum = 0;
+const porMesAcum = porMes.map(m => { acum += m.count; return {...m, acumulado: acum}; });
+const mesTop = porMes.reduce((a,b) => a.count > b.count ? a : b);
+
+// Por cargo
+const porCargo = Object.entries(
+  data.reduce((acc,d) => { acc[d.cargo] = (acc[d.cargo]||0)+1; return acc; }, {})
+).map(([cargo,count]) => ({
+  cargo,
+  cargoCorto: cargo.length > 28 ? cargo.substring(0,26)+'...' : cargo,
+  count,
+  pct: ((count/total)*100).toFixed(1)
+})).sort((a,b) => b.count - a.count);
+
+// Por familia
+const porFamilia = Object.entries(
+  data.reduce((acc,d) => { acc[d.familia] = (acc[d.familia]||0)+1; return acc; }, {})
+).map(([name,value]) => ({ name, value, pct: ((value/total)*100).toFixed(1) }));
+
+// Por semana
+const porSemana = Object.entries(
+  data.reduce((acc,d) => {
+    const k = `S${String(d.semana).padStart(2,'0')}`;
+    acc[k] = (acc[k]||0)+1;
+    return acc;
+  }, {})
+).map(([semana,count]) => ({ semana, count })).sort((a,b) => a.semana.localeCompare(b.semana));
+
+// Stack
+const stackMap = {};
+data.forEach(d => {
+  if (!stackMap[d.mes]) {
+    const [y,m] = d.mes.split('-');
+    stackMap[d.mes] = { mes: `${MESES[m]} ${y}`, mesKey: d.mes };
+  }
+  stackMap[d.mes][d.familia] = (stackMap[d.mes][d.familia]||0)+1;
+});
+const stack = Object.values(stackMap).sort((a,b) => a.mesKey.localeCompare(b.mesKey));
+const todasFamilias = [...new Set(data.map(d => d.familia))];
+
+// === RENDERIZAR ===
+document.getElementById('subtitle').textContent =
+  `Personal apadrinado en proceso de inducción · Período ${porMes[0].mes} → ${porMes[porMes.length-1].mes}`;
+
+document.getElementById('footerLeft').textContent =
+  `Dashboard generado · ${data.length} registros procesados`;
+
+// Filtro select
+const selectEl = document.getElementById('filtroCargo');
+familias.forEach(f => {
+  const opt = document.createElement('option');
+  opt.value = f; opt.textContent = f;
+  selectEl.appendChild(opt);
+});
+
+// KPIs
+function renderKpis() {
+  const kpisData = [
+    { icon: 'users', label: 'Total Apadrinados', value: total, sub: `${total} cédulas únicas`, color: C.teal },
+    { icon: 'briefcase', label: 'Tipos de Cargo', value: totalCargos, sub: 'cargos distintos en operación', color: C.gold },
+    { icon: 'trending', label: 'Última Semana', value: ingresosUltSem, sub: 'ingresos recientes', color: C.green },
+    { icon: 'calendar', label: 'Mes Más Activo', value: mesTop.count, sub: mesTop.mes, color: C.blue },
+    { icon: 'award', label: 'Filtrados', value: total, sub: `de ${total} totales`, color: C.red, id: 'kpiFiltrados' }
+  ];
+  document.getElementById('kpis').innerHTML = kpisData.map(k => `
+    <div class="kpi" style="border-left: 3px solid ${k.color};">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <span style="color: var(--text-dim); font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 600;">${k.label}</span>
+        <div class="icon-bg" style="background: ${k.color}1A; color: ${k.color};">${svgIcon(k.icon)}</div>
+      </div>
+      <div ${k.id ? `id="${k.id}"` : ''} style="font-size: 34px; font-weight: 700; line-height: 1; font-family: 'Fraunces', Georgia, serif;">${k.value}</div>
+      <div ${k.id ? `id="${k.id}Sub"` : ''} style="color: var(--text-dim); font-size: 12px;">${k.sub}</div>
+    </div>
+  `).join('');
+}
+renderKpis();
+
+// === CHART.JS CONFIG ===
+Chart.register(ChartDataLabels);
+Chart.defaults.color = C.textDim;
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size = 11;
+
+const tooltipStyle = {
+  backgroundColor: C.bg,
+  borderColor: C.teal,
+  borderWidth: 1,
+  titleColor: C.text,
+  bodyColor: C.text,
+  padding: 10,
+  cornerRadius: 8,
+  displayColors: true,
+  boxPadding: 4
+};
+
+// 01 - Cargos (barras horizontales)
+new Chart(document.getElementById('chartCargo'), {
+  type: 'bar',
+  data: {
+    labels: porCargo.map(c => c.cargoCorto),
+    datasets: [{
+      label: 'Personas',
+      data: porCargo.map(c => c.count),
+      backgroundColor: C.teal,
+      borderRadius: 6,
+      barThickness: 18
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    layout: { padding: { right: 30 } },
+    plugins: {
+      legend: { display: false },
+      tooltip: tooltipStyle,
+      datalabels: {
+        anchor: 'end', align: 'right',
+        color: C.text, font: { weight: 700, size: 12 },
+        formatter: (v) => v
+      }
+    },
+    scales: {
+      x: { grid: { color: C.border }, ticks: { color: C.textDim } },
+      y: { grid: { display: false }, ticks: { color: C.textDim, font: { size: 10 } } }
+    }
+  }
+});
+
+// 02 - Familias (donut)
+new Chart(document.getElementById('chartFamilia'), {
+  type: 'doughnut',
+  data: {
+    labels: porFamilia.map(f => f.name),
+    datasets: [{
+      data: porFamilia.map(f => f.value),
+      backgroundColor: porFamilia.map(f => colorFamilia[f.name]),
+      borderColor: C.card,
+      borderWidth: 3,
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '62%',
+    plugins: {
+      legend: { display: false },
+      tooltip: { ...tooltipStyle,
+        callbacks: { label: (ctx) => `${ctx.label}: ${ctx.parsed} (${((ctx.parsed/total)*100).toFixed(1)}%)` }
+      },
+      datalabels: {
+        color: C.text,
+        font: { weight: 700, size: 14 },
+        formatter: (v) => v
+      }
+    }
+  }
+});
+
+// Leyenda Familia
+document.getElementById('legendFamilia').innerHTML = porFamilia.map(f => `
+  <div style="display:flex; align-items:center; gap:8px; font-size:12px;">
+    <span class="legend-dot" style="background:${colorFamilia[f.name]}"></span>
+    <span style="color: var(--text-dim); flex:1;">${f.name}</span>
+    <span style="color: var(--text); font-weight: 600;">${f.value}</span>
+    <span style="color: var(--text-dim); font-size: 10px;">(${f.pct}%)</span>
+  </div>
+`).join('');
+
+// 03 - Mes con acumulado (combo)
+const ctxMes = document.getElementById('chartMes').getContext('2d');
+const gradMes = ctxMes.createLinearGradient(0, 0, 0, 280);
+gradMes.addColorStop(0, 'rgba(244,168,38,0.4)');
+gradMes.addColorStop(1, 'rgba(244,168,38,0)');
+
+new Chart(ctxMes, {
+  data: {
+    labels: porMesAcum.map(m => m.mes),
+    datasets: [
+      {
+        type: 'line',
+        label: 'Acumulado',
+        data: porMesAcum.map(m => m.acumulado),
+        borderColor: C.gold,
+        backgroundColor: gradMes,
+        borderWidth: 2.5,
+        fill: true,
+        tension: 0.35,
+        pointBackgroundColor: C.gold,
+        pointBorderColor: C.gold,
+        pointRadius: 5,
+        yAxisID: 'y',
+        datalabels: {
+          align: 'top', anchor: 'end',
+          color: C.gold, font: { weight: 700, size: 11 },
+          offset: 8
+        }
+      },
+      {
+        type: 'bar',
+        label: 'Mes',
+        data: porMesAcum.map(m => m.count),
+        backgroundColor: C.teal,
+        borderRadius: 6,
+        barThickness: 36,
+        yAxisID: 'y',
+        datalabels: {
+          anchor: 'center', align: 'center',
+          color: C.text, font: { weight: 700, size: 13 }
+        }
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    layout: { padding: { top: 20 } },
+    plugins: {
+      legend: {
+        position: 'top', align: 'end',
+        labels: { color: C.textDim, boxWidth: 12, padding: 14, font: { size: 11 } }
+      },
+      tooltip: tooltipStyle
+    },
+    scales: {
+      x: { grid: { color: C.border }, ticks: { color: C.textDim } },
+      y: { grid: { color: C.border }, ticks: { color: C.textDim }, beginAtZero: true }
+    }
+  }
+});
+
+// 04 - Semana
+const maxSem = Math.max(...porSemana.map(s => s.count));
+new Chart(document.getElementById('chartSemana'), {
+  type: 'bar',
+  data: {
+    labels: porSemana.map(s => s.semana),
+    datasets: [{
+      label: 'Ingresos',
+      data: porSemana.map(s => s.count),
+      backgroundColor: porSemana.map(s => {
+        const i = s.count / maxSem;
+        if (i > 0.8) return C.red;
+        if (i > 0.5) return C.gold;
+        if (i > 0.25) return C.teal;
+        return C.blue;
+      }),
+      borderRadius: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    layout: { padding: { top: 20 } },
+    plugins: {
+      legend: { display: false },
+      tooltip: tooltipStyle,
+      datalabels: {
+        anchor: 'end', align: 'top',
+        color: C.text, font: { weight: 700, size: 11 },
+        formatter: (v) => v
+      }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: C.textDim } },
+      y: { grid: { color: C.border }, ticks: { color: C.textDim }, beginAtZero: true }
+    }
+  }
+});
+
+// 05 - Stack
+new Chart(document.getElementById('chartStack'), {
+  type: 'bar',
+  data: {
+    labels: stack.map(s => s.mes),
+    datasets: todasFamilias.map(f => ({
+      label: f,
+      data: stack.map(s => s[f] || 0),
+      backgroundColor: colorFamilia[f],
+      borderRadius: 4,
+      borderSkipped: false,
+      datalabels: {
+        color: C.text, font: { weight: 700, size: 11 },
+        formatter: (v) => v > 0 ? v : ''
+      }
+    }))
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { ...tooltipStyle, mode: 'index', intersect: false }
+    },
+    scales: {
+      x: { stacked: true, grid: { display: false }, ticks: { color: C.textDim } },
+      y: { stacked: true, grid: { color: C.border }, ticks: { color: C.textDim }, beginAtZero: true }
+    }
+  }
+});
+
+// Leyenda Stack
+document.getElementById('legendStack').innerHTML = todasFamilias.map(f => `
+  <span style="display:flex; align-items:center; gap:5px; color: var(--text-dim);">
+    <i class="legend-dot" style="background:${colorFamilia[f]}"></i>${f}
+  </span>
+`).join('');
+
+// 06 - Top 5
+const colorsTop = [C.teal, C.gold, C.blue, C.green, C.red];
+const top5 = porCargo.slice(0,5);
+const maxTop = top5[0].count;
+document.getElementById('topCargos').innerHTML = top5.map((c,i) => `
+  <div>
+    <div style="display:flex; justify-content:space-between; margin-bottom:6px; font-size:12px;">
+      <span style="color: var(--text); display:flex; align-items:center; gap:8px;">
+        <span style="background:${colorsTop[i]}; color: var(--bg); font-size:10px; font-weight:800; width:18px; height:18px; border-radius:4px; display:flex; align-items:center; justify-content:center;">${i+1}</span>
+        ${c.cargoCorto}
+      </span>
+      <span style="color: var(--text); font-weight: 700;">
+        ${c.count} <span style="color: var(--text-dim); font-weight: 400; font-size: 11px;">(${c.pct}%)</span>
+      </span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" style="background:${colorsTop[i]}; width:${(c.count/maxTop)*100}%;"></div>
+    </div>
+  </div>
+`).join('');
+const sumTop5 = top5.reduce((s,c) => s+c.count, 0);
+document.getElementById('topFooter').innerHTML = `
+  <span>Top 5 representa</span>
+  <span style="color: var(--teal); font-weight: 700;">${((sumTop5/total)*100).toFixed(1)}% del total</span>
+`;
+
+// 07 - Tabla con filtros
+function renderTabla() {
+  const filtroCargo = document.getElementById('filtroCargo').value;
+  const busqueda = document.getElementById('search').value.toLowerCase();
+  const filtrada = data.filter(d => {
+    const okC = filtroCargo === 'Todos' || d.familia === filtroCargo;
+    const okB = !busqueda || d.nombre.toLowerCase().includes(busqueda) || d.cedula.includes(busqueda);
+    return okC && okB;
+  });
+
+  document.getElementById('contador').innerHTML =
+    `Mostrando <strong style="color: var(--teal);">${filtrada.length}</strong> de <strong style="color: var(--text);">${total}</strong>`;
+
+  document.getElementById('kpiFiltrados').textContent = filtrada.length;
+  document.getElementById('kpiFiltradosSub').textContent = `de ${total} totales`;
+
+  document.getElementById('tablaBody').innerHTML = filtrada.map((p,i) => `
+    <tr>
+      <td style="color: var(--text-dim); font-weight: 600;">${String(i+1).padStart(2,'0')}</td>
+      <td style="color: var(--text); font-weight: 500;">${p.nombre}</td>
+      <td style="color: var(--text-dim); font-family: monospace;">${p.cedula}</td>
+      <td><span style="color: var(--text); font-size: 11px;">${p.cargo}</span></td>
+      <td><span class="chip" style="background:${colorFamilia[p.familia]}22; color:${colorFamilia[p.familia]};">${p.familia}</span></td>
+      <td style="color: var(--text-dim); text-align:right; font-family: monospace;">${p.fecha}</td>
+    </tr>
+  `).join('');
+}
+renderTabla();
+
+document.getElementById('search').addEventListener('input', renderTabla);
+document.getElementById('filtroCargo').addEventListener('change', renderTabla);
+</script>
+</body>
+</html>
